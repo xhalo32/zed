@@ -13094,6 +13094,31 @@ impl Editor {
         self.do_copy(true, cx);
     }
 
+    pub fn copy_and_deselect(
+        &mut self,
+        _: &CopyAndDeselect,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.do_copy(false, cx);
+
+        self.change_selections(SelectionEffects::default(), window, cx, |selections| {
+            let mut new_selections: Vec<Selection<Anchor>> =
+                selections.disjoint_anchors_arc().iter().cloned().collect();
+
+            for sel in &mut new_selections {
+                let head = sel.head();
+                sel.start = head;
+                sel.end = head;
+                sel.reversed = false;
+                sel.goal = SelectionGoal::None;
+            }
+
+            selections.select_anchors(new_selections);
+            selections.clear_pending();
+        });
+    }
+
     pub fn copy(&mut self, _: &Copy, _: &mut Window, cx: &mut Context<Self>) {
         self.do_copy(false, cx);
     }

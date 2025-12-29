@@ -13998,13 +13998,41 @@ impl Editor {
         cx: &mut Context<Self>,
     ) {
         self.hide_mouse_cursor(HideMouseCursorOrigin::MovementAction, cx);
+
+        let selection_mark_mode = self.selection_mark_mode;
         self.change_selections(Default::default(), window, cx, |s| {
-            s.move_cursors_with(|map, head, _| {
-                (
-                    movement::previous_word_start(map, head),
-                    SelectionGoal::None,
-                )
+            if selection_mark_mode {
+                s.move_heads_with(|map, head, _| {
+                    (
+                        movement::previous_word_start(map, head),
+                        SelectionGoal::None,
+                    )
+                });
+                return;
+            }
+
+            let mut has_non_empty_selection = false;
+            s.move_with(|_, selection| {
+                if !selection.is_empty() {
+                    has_non_empty_selection = true;
+                }
             });
+
+            if has_non_empty_selection {
+                s.move_heads_with(|map, head, _| {
+                    (
+                        movement::previous_word_start(map, head),
+                        SelectionGoal::None,
+                    )
+                });
+            } else {
+                s.move_cursors_with(|map, head, _| {
+                    (
+                        movement::previous_word_start(map, head),
+                        SelectionGoal::None,
+                    )
+                });
+            }
         })
     }
 
@@ -14120,10 +14148,32 @@ impl Editor {
         cx: &mut Context<Self>,
     ) {
         self.hide_mouse_cursor(HideMouseCursorOrigin::MovementAction, cx);
+
+        let selection_mark_mode = self.selection_mark_mode;
         self.change_selections(Default::default(), window, cx, |s| {
-            s.move_cursors_with(|map, head, _| {
-                (movement::next_word_end(map, head), SelectionGoal::None)
+            if selection_mark_mode {
+                s.move_heads_with(|map, head, _| {
+                    (movement::next_word_end(map, head), SelectionGoal::None)
+                });
+                return;
+            }
+
+            let mut has_non_empty_selection = false;
+            s.move_with(|_, selection| {
+                if !selection.is_empty() {
+                    has_non_empty_selection = true;
+                }
             });
+
+            if has_non_empty_selection {
+                s.move_heads_with(|map, head, _| {
+                    (movement::next_word_end(map, head), SelectionGoal::None)
+                });
+            } else {
+                s.move_cursors_with(|map, head, _| {
+                    (movement::next_word_end(map, head), SelectionGoal::None)
+                });
+            }
         })
     }
 
